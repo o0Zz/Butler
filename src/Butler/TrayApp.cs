@@ -272,8 +272,12 @@ sealed class TrayApp
 
     void UpdateStatus()
     {
-        var waiting = Runner.Recent(50).Count(r => r.Status == RunStatus.Waiting);
-        var problem = LastError ?? sources.Where(s => s.Value.Error != null).Select(s => T("{0} triggers: {1}", s.Key, s.Value.Error)).FirstOrDefault();
+        var runner = Runner;
+        var recent = runner.Recent(50);
+        var waiting = recent.Count(r => r.Status == RunStatus.Waiting);
+        var failed = runner.UnseenFailures(recent); // until the Runs page is looked at
+        var problem = LastError ?? sources.Where(s => s.Value.Error != null).Select(s => T("{0} triggers: {1}", s.Key, s.Value.Error)).FirstOrDefault()
+            ?? (failed > 1 ? T("Butler: {0} runs failed", failed) : failed == 1 ? T("Butler: a run failed") : null);
         icon.Icon = problem != null ? AppIcon.TrayError : waiting > 0 ? AppIcon.TrayWaiting(waiting) : AppIcon.Tray;
         var text = problem ?? (waiting > 0 ? T("Butler: {0} waiting for you", waiting) : "Butler");
         icon.ToolTipText = text.Length > 63 ? text[..63] : text; // Windows' tray tooltip limit

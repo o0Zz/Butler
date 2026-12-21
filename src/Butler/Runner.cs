@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 namespace Butler;
@@ -34,6 +35,23 @@ public sealed class Runner(string home, Cli cli)
 
     public string RunsDir { get; } = Path.Combine(home, "runs");
     public Cli Cli { get; } = cli;
+
+    // When the user last looked at the runs (the dashboard's Runs page): failures after it are shown as a problem until then.
+    string SeenFile => Path.Combine(home, "state", "runs-seen.txt");
+
+    // The runs among `recent` that failed since the user last looked. The first time, none: looking starts now.
+    public int UnseenFailures(IEnumerable<RunRecord> recent)
+    {
+        if (!File.Exists(SeenFile)) SeeFailures();
+        var seen = DateTime.Parse(File.ReadAllText(SeenFile), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        return recent.Count(r => r.Status == RunStatus.Failed && (r.Ended ?? r.Started) > seen);
+    }
+
+    public void SeeFailures()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SeenFile)!);
+        File.WriteAllText(SeenFile, DateTime.Now.ToString("o", CultureInfo.InvariantCulture));
+    }
 
     public static string Protocol(string trigger) =>
         $"You are running unattended, launched by Butler (trigger: {trigger}). Nobody can answer you during this run. " +

@@ -149,6 +149,7 @@ sealed class DashboardWindow : Window
             {
                 waiting = runs.Count(r => r.Status == RunStatus.Waiting),
                 running = runs.Count(r => r.Status == RunStatus.Running),
+                unseenFailed = runner.UnseenFailures(runs), // the page says when the Runs page is seen (runsSeen)
                 today = history.Count(r => r.Started >= DateTime.Today),
                 failedWeek = history.Count(r => r.Status == RunStatus.Failed && r.Started >= DateTime.Today.AddDays(-7)),
                 costMonth = history.Where(r => r.Started >= monthStart).Sum(r => r.CostUsd ?? 0),
@@ -212,6 +213,7 @@ sealed class DashboardWindow : Window
             case "run": Program.Start("run", Arg("name")); break;
             case "answer": Program.Start("answer", Arg("id"), Arg("text")); break;
             case "stop": runner.Stop(Arg("id")); Push(); break;
+            case "runsSeen": runner.SeeFailures(); Push(); break; // the tray's red dot goes at its next tick
             case "clearRuns": runner.Clear(); historyRead = DateTime.MinValue; Push(); break;
             case "revealTriggers": platform.Shell.Reveal(tray.Settings.TriggersFile); break;
             case "openSkills": platform.Shell.OpenFolder(tray.Settings.SkillsFolder); break;

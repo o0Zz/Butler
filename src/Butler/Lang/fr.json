@@ -222,6 +222,8 @@
   "Butler: {0} triggers failed": "Butler : échec des déclencheurs {0}",
   "{0} triggers: {1}": "Déclencheurs {0} : {1}",
   "Butler: {0} waiting for you": "Butler : {0} en attente de vous",
+  "Butler: {0} runs failed": "Butler : {0} exécutions en échec",
+  "Butler: a run failed": "Butler : une exécution en échec",
   "Butler failed": "Échec de Butler",
 
   "Answered: {0}": "Répondu : {0}",

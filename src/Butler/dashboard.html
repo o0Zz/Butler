@@ -280,6 +280,9 @@ let state = { triggers: [], runs: [], skills: [], kinds: [], sources: [] }, view
 let watched = null, drawnRun = null, resultScroll = 0, actsOpen = false;
 let search = { triggers: '', skills: '' }; // what is typed in the search box of each page
 let pluginSkills = false; // the Skills page shows the plugins' skills too (off: the user's own only)
+// The Runs page in view: its failures are seen, the tray's red dot goes.
+const runsSeen = () => { if (view === 'runs' && state.stats?.unseenFailed && !document.hidden) send('runsSeen'); };
+document.addEventListener('visibilitychange', runsSeen);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const send = (cmd, args = {}) => invokeCSharpAction(JSON.stringify({ cmd, ...args })); // the web view's bridge to C#
@@ -356,8 +359,10 @@ function render() {
 
 function draw() {
   const st = state.stats || {};
-  $('c-runs').textContent = st.waiting || state.runs.length;
-  $('c-runs').className = 'count' + (st.waiting ? ' badge' : '');
+  const alerts = (st.waiting || 0) + (st.unseenFailed || 0); // waiting for an answer, failed since the Runs page was seen
+  $('c-runs').textContent = alerts || state.runs.length;
+  $('c-runs').className = 'count' + (alerts ? ' badge' : '');
+  runsSeen();
   $('c-triggers').textContent = state.triggers.length;
   $('c-skills').textContent = state.skills.filter(s => pluginSkills || !s.plugin).length;
   const dueNow = (state.todo?.list?.tasks || []).filter(x => x.due && x.due.slice(0, 10) <= day(0) && !state.todo.hidden.includes(x.projectId)).length;

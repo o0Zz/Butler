@@ -43,6 +43,27 @@ public class RunnerTests : IDisposable
         Assert.True(File.Exists(Path.Combine(runner.RunsDir, waiting.Id + ".log")));
     }
 
+    // A run that failed unattended (Claude logged out) is a problem for the tray until the user has looked at the runs.
+    [Fact]
+    public async Task Failed_runs_count_until_the_runs_are_seen()
+    {
+        var runner = new Runner(home, new ClaudeCli(fake));
+        ClaudeReplies("BUTLER-SUMMARY: done");
+        await runner.Run("before", "/brief");
+        Assert.Equal(0, runner.UnseenFailures(runner.Recent(50))); // the first look starts now: older failures are not news
+
+        ClaudeReplies("Failed to authenticate: run `claude auth login`", isError: true);
+        var failed = await runner.Run("brief", "/brief");
+        ClaudeReplies("BUTLER-SUMMARY: done");
+        await runner.Run("other", "/other");
+        Assert.Equal(RunStatus.Failed, failed.Status);
+        Assert.Equal(1, runner.UnseenFailures(runner.Recent(50)));
+        Assert.Equal(1, new Runner(home, new ClaudeCli(fake)).UnseenFailures(runner.Recent(50))); // kept on disk: a restarted tray still shows it
+
+        runner.SeeFailures();
+        Assert.Equal(0, runner.UnseenFailures(runner.Recent(50)));
+    }
+
     [Fact]
     public async Task Waiting_run_is_resumed_in_the_same_session_with_the_answer()
     {
